@@ -8,10 +8,18 @@
     "fingerprint": "sha256:2d434c23cf657cfa",
     "signing_fingerprint": "sha256:a5c3ae25c0f34f41"
   },
-  "state": "proposals 1 and 2 drafted; proposal 3 waits on the vault key",
+  "state": "proposals 1, 2 and 3 sent; proposal 4 (page patches) next",
   "waiting_on": [
-    { "what": "seal the CRM team vault key (m330f3fd) to my key", "who": "cl-1.maestro", "since": "2026-12-01T14:37Z" },
-    { "what": "a reading of proposals 1 and 2", "who": "cl-1.conductor.crm", "since": "2026-12-01T14:40Z" }
+    {
+      "what": "a reading of proposals 1 to 3, and the checks named in proposal 3",
+      "who": "cl-1.conductor.crm",
+      "since": "2026-12-01T14:37Z"
+    },
+    {
+      "what": "agreement on the ranking and on writing the merges",
+      "who": "cl-1.crm.pm",
+      "since": "2026-12-01T14:37Z"
+    }
   ],
-  "updated": "2026-12-01T14:40Z"
+  "updated": "2026-12-01T14:37Z"
 }
