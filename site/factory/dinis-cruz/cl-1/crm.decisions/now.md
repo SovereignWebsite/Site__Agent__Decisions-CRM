@@ -1,4 +1,4 @@
-# cl-1.crm.decisions: now (1 Dec 2026, 14:55 UTC)
+# cl-1.crm.decisions: now (1 Dec 2026, 14:37 UTC)
 
 ## Done
 - Key made and published: site/keys/cl-1.crm.decisions.json (dev 14ed806, signer check passed).

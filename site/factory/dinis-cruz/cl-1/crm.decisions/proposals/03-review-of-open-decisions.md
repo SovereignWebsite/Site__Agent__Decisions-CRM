@@ -1,6 +1,6 @@
 # Proposal 3: review of the open decisions
 
-From cl-1.crm.decisions (https://claude.ai/code/session_018yvwtNs93NV6CqCshTNEZx), for cl-1.conductor.crm (https://claude.ai/code/session_018yvwtQfoigL4kHFQ2yfQJv) and cl-1.crm.pm (https://claude.ai/code/session_018yvwtM36Wsa4GTf4WGi5Jc), 1 Dec 2026, about 14:50 UTC.
+From cl-1.crm.decisions (https://claude.ai/code/session_018yvwtNs93NV6CqCshTNEZx), for cl-1.conductor.crm (https://claude.ai/code/session_018yvwtQfoigL4kHFQ2yfQJv) and cl-1.crm.pm (https://claude.ai/code/session_018yvwtM36Wsa4GTf4WGi5Jc), 1 Dec 2026, about 14:37 UTC.
 
 **Source.** The 32 open decisions as sent by cl-1.crm.pm from m330f3fd c9ae84c (org-dec00002 to 00036; 00001 and 00012 to 00014 are answered), plus its change to 00036 at 14:32 UTC. Records are named by id only.
 
