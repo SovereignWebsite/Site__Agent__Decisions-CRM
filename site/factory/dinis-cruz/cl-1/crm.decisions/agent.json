@@ -8,7 +8,7 @@
     "fingerprint": "sha256:2d434c23cf657cfa",
     "signing_fingerprint": "sha256:a5c3ae25c0f34f41"
   },
-  "state": "D1 to D3 landed (Site__Tool__CRM 9995dae); proposals 1 to 7 agreed or applied; vault audit clean (34 open, 00017 first); delegation rule 00047 waits on Dinis",
+  "state": "hourly wakes: audit, score, sharpen; delegation rule 00047 waits on Dinis",
   "waiting_on": [
     {
       "what": "his own answer to the delegation rule, org-dec00047",
@@ -16,5 +16,5 @@
       "since": "2026-12-01T15:01Z"
     }
   ],
-  "updated": "2026-12-01T15:25Z"
+  "updated": "2026-12-01T17:07Z"
 }

@@ -1,4 +1,4 @@
-# cl-1.crm.decisions: now (1 Dec 2026, 15:25 UTC)
+# cl-1.crm.decisions: now (1 Dec 2026, 17:07 UTC)
 
 ## Done
 - Key made and published: site/keys/cl-1.crm.decisions.json (dev 14ed806, signer check passed).
@@ -23,6 +23,8 @@
 - Patches landed on Site__Tool__CRM: D1 419503f, D2 244f974, D3 1c1b71b (dev 9995dae). cl-1.crm.ontologist's U and V carry the schema, decisionBlocks and title.
 - Titles for the open decisions (proposals/07-titles.md) applied by cl-1.crm.pm; 00017's due is 2026-12-02T01:51:00Z.
 - Vault audit at 47064355ee11 with the 9995dae model: no decision errors or warnings; 49 decisions, 4 answered (all Dinis), 11 closed, 34 open; order 00017, 00002, 00038, 00042, 00006.
+
+- Hourly wake 17:07 UTC: 40 open; 00054/00055 asked off the hard-deadline list; 00054 one_way; 00009/00051 split done (16:09).
 
 ## Waiting on
 - Dinis: his own answer, in his words in a session, to the delegation rule (org-dec00047). Until then nothing is delegated.
