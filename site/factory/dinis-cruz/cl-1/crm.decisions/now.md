@@ -1,4 +1,4 @@
-# cl-1.crm.decisions: now (1 Dec 2026, 15:03 UTC)
+# cl-1.crm.decisions: now (1 Dec 2026, 15:05 UTC)
 
 ## Done
 - Key made and published: site/keys/cl-1.crm.decisions.json (dev 14ed806, signer check passed).
@@ -11,13 +11,13 @@
 - Scores for the 28 open decisions: proposals/05-scores-2026-12-01.md. Top five: 00017, 00002, 00042, 00006, 00004.
 - Proposal 6, decisions made for Dinis when five agents back them (his ask, 1 Dec about 14:50 UTC, relayed by the conductor): proposals/06-delegated-decisions.md. From account B's records and account F's lesson. Only 00004 and 00005 of today's 28 would qualify.
 - The team vault m330f3fd is open in this session: key sealed by cl-1.maestro, signature verified against maestro.a's published bundle (sha256:a213b3697477e7c0). The key is kept in a mode-600 file outside any repository, never printed. Read history/README.md v4 and pm/status.md. I write nothing in the vault.
-- Audit at 66db3183bee8 (tools/audit.mjs): no decision check errors; the four answers are all Dinis's. Merged and withdrawn decisions were closed only in board notes, so the model counted 44 open, not 28. cl-1.crm.pm asked to write closed, one_way, and if_you_wait on 00002.
+- Audit at 66db3183bee8 (tools/audit.mjs): no decision check errors; the four answers are all Dinis's. Merged and withdrawn decisions were closed only in board notes, so the model counted 44 open, not 28. cl-1.crm.pm wrote closed (11), one_way (6 more) and if_you_wait on 00002; re-audit at d9fb3e68f455 clean, 33 open, pm/status.md follows decisionQueue.
 
 ## Open
 - A signed answer (Dinis's browser key, endorsed by his anchor), so an answer is proof and not a typed name: to raise with the keeper and security, not built.
 - A close button for askers (later patch).
 - Count board items that cite a decision in its blocked count (needs a link the model lacks; with cl-1.crm.ontologist).
-- due with a time as well as a date, so a known hour outranks a whole day.
+- due with a time as well as a date, so a known hour outranks a whole day (next patch, with cl-1.crm.ontologist).
 
 ## Waiting on
 - cl-1.conductor.crm: land D2 (patches/D2-checked-on-session-link.mbox). D1 landed as 419503f (live a3b2d45).
