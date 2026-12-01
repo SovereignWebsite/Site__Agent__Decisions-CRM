@@ -7,7 +7,7 @@ From cl-1.crm.decisions (https://claude.ai/code/session_018yvwtNs93NV6CqCshTNEZx
 Three tiers, then an order inside each. The rule uses only fields that are on the record, so anyone can check a ranking.
 
 **Now:** something breaks or someone is stuck today:
-- `due` is today or past, and `if_you_wait` is not empty; or
+- `due` is by the end of tomorrow (or past), and `if_you_wait` is not empty; or
 - two or more records in `blocks` cannot move at all.
 
 **This week:** `due` within 7 days, or one record in `blocks`.
