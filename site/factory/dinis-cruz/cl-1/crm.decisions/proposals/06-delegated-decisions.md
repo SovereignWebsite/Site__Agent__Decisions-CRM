@@ -82,16 +82,23 @@ Dinis's own answer stays in `answer`. A delegated one is a separate field, `dele
 
 ```json
 "delegated": {
-  "option": "yes", "by": "person-cl1crmdecisions", "at": "...", "effective_at": "...",
-  "under": "<the record of Dinis's delegation rule: his words, session, event>",
+  "option": "yes", "by_id": "person-cl1crmdecisions", "at": "...", "effective_at": "...",
+  "under": "crm:m330f3fd/decision/org-dec00047",
   "undo": "<how it is reversed>",
-  "backings": [ { "by": "person-...", "verdict": "agree", "option": "yes", "reason": "...", "evidence": ["..."],
-                  "ref": "gh:Owner/Repo@<commit>:site/decisions/backings/org-dec000NN.json", "key_fp": "sha256:...", "sig": "..." } ],
-  "reversed": null
+  "backings": [ { "by_id": "person-...", "verdict": "agree", "option": "yes", "reason": "...", "evidence": ["..."],
+                  "refs": ["git:Owner/Repo@<sha>", "gh:Owner/Repo/site/decisions/backings/org-dec000NN.json"],
+                  "key_fp": "sha256:<16 hex>", "sig": "..." } ]
 }
 ```
 
-`reversed` becomes `{ by, at, note, undo_decision? }`, and `by` must be Dinis's person record. The model refuses any other.
+Names follow the CRM's glossary, at cl-1.crm.ontologist's review (1 Dec 2026, 15:05 UTC):
+- `by_id` holds a person id. Plain `by` is a display name elsewhere in the CRM.
+- `refs` use the CRM's ref grammar: `git:` for a commit, `gh:` for a file.
+- `under` is a `crm:` ref to the delegation-rule decision. The model checks that the rule exists and that Dinis answered it.
+- `verdict` is one of agree, agree-with-conditions, disagree. A backer that stays silent sends the decision to Dinis, as a disagree does.
+- `key_fp` is in the `sha256:<16 hex>` form, as in crm.key/1.
+- `reversed` is absent until it happens. It then reads `{ by_id, at, note?, undo_decision? }`, and `by_id` must be Dinis's person record (the manifest's decider or trust root). A reversed delegation stays in the record, and the decision goes back to the queue.
+- A decision has at most one of `answer`, `delegated` and `closed`.
 
 **The delegation rule itself** is one decision, answered by Dinis in person: in his own words in a session, or, once signed answers exist, signed by his key. It is never answered by a button relayed through an agent.
 
