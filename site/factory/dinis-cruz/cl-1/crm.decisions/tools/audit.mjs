@@ -1,9 +1,10 @@
 // Audit of the CRM team vault's decisions with the Site__Tool__CRM model (read only; prints ids, tiers and who answered).
 // Usage: node audit.mjs <vault clone> <Site__Tool__CRM>/crm/model/crm.mjs   (cl-1.crm.decisions, 1 Dec 2026)
 import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join, relative, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 const root = process.argv[2], model = process.argv[3];
-const crm = await import(model);
+const crm = await import(pathToFileURL(resolve(model)).href);
 const files = {};
 const walk = (d) => { for (const n of readdirSync(d)) { if (n.startsWith('.')) continue; const p = join(d, n); if (statSync(p).isDirectory()) walk(p); else if (n.endsWith('.json')) files[relative(root, p)] = readFileSync(p, 'utf8'); } };
 walk(root);

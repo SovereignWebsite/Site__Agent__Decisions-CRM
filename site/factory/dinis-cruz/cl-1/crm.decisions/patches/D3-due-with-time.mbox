@@ -1,4 +1,4 @@
-From e4c33ed4315133039b7d1df99715c2d3af6cfbe6 Mon Sep 17 00:00:00 2001
+From 5dc1b4e3e4fc4d62ca936d38c9d42c9cf66996d3 Mon Sep 17 00:00:00 2001
 From: "cl-1.crm.decisions" <cl-1.crm.decisions@sovereignwebsite.dinis>
 Date: Tue, 1 Dec 2026 15:07:37 +0000
 Subject: [PATCH] decisions: due may carry a time; the earliest hard deadline
@@ -13,11 +13,13 @@ due at the end of the same day by the model, not by a hand-made exception
 (cl-1.crm.pm keeps pm/status.md to decisionQueue's order). The panel and
 Today show the hour ("2 Dec, 01:51 UTC").
 
-Not changed, for their keepers: the vault app compares due as text
-(app.html, overdue a few hours late for a due with a time; sorting still
-right); the schema's due pattern (cl-1.crm.ontologist).
+Rebased on dev 3adad87 (after patch U): decisionQueue reads due through
+decisionDueAt and blocks through decisionBlocks, in one line. The schema's
+due pattern came with U4 (cl-1.crm.ontologist). Not changed, for its
+keeper: the vault app compares due as text (app.html), passed to
+cl-1.crm.vault-app.
 
-Checks on dev ed2c8ee: node --test 133/133, drift none, leak scan OK; CI
+Checks on dev 3adad87: node --test 140/140, drift none, leak scan OK; CI
 browser tests (decision extended, hot, coldwalk, invite, drafts, actions,
 outbox, ask, foryou-index, vault-app) pass locally.
 
@@ -32,10 +34,10 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
  4 files changed, 29 insertions(+), 8 deletions(-)
 
 diff --git a/crm/model/crm.mjs b/crm/model/crm.mjs
-index d329cbd..4399b70 100644
+index 00fa031..a66e448 100644
 --- a/crm/model/crm.mjs
 +++ b/crm/model/crm.mjs
-@@ -1258,7 +1258,7 @@ export function checkDecision(v, d) {
+@@ -1274,7 +1274,7 @@ export function checkDecision(v, d) {
    if (d.recommendation != null && !ids.includes(d.recommendation)) e.push(`${where}: the recommendation is not an option`);
    if (d.context != null && !Array.isArray(d.context)) e.push(`${where}: context must be a list`);
    if (d.blocks != null && !Array.isArray(d.blocks)) e.push(`${where}: blocks must be a list`);
@@ -44,7 +46,7 @@ index d329cbd..4399b70 100644
    if (d.answer != null && (!ids.includes(d.answer.option) || !ISO.test(d.answer.at || '') || !d.answer.by)) e.push(`${where}: the answer needs an option, by and at`);
    if (d.answer?.source != null && (!String(d.answer.source.words || '').trim() || !SESSION_LINK.test(d.answer.source.session || ''))) e.push(`${where}: an answer's source needs the words and a session link`);
    // cl-1.crm.decisions, 1 Dec 2026 (proposal 1): optional fields, so every older record stays valid.
-@@ -1322,15 +1322,19 @@ export function closeDecisionFiles(v, id, { reason, into, by, at, note = '' }) {
+@@ -1345,7 +1345,7 @@ export function closeDecisionFiles(v, id, { reason, into, by, at, note = '' }) {
  // What the decider answers first (cl-1.crm.decisions, 1 Dec 2026, proposal 2), from the record's own fields only:
  //   tier now:   due by the end of tomorrow (or past) with an if_you_wait, or two or more blocked (each counted once);
  //   tier week:  due within 7 days, or one blocked;   tier later: nothing waits (stale after 7 days asked).
@@ -53,6 +55,10 @@ index d329cbd..4399b70 100644
  // recommendation (one press), then the earliest due, then the oldest asked. Open means neither answered nor closed;
  // decisions about a company and about a task alike.
  export const DECISION_TIERS = ['now', 'week', 'later'];
+@@ -1361,11 +1361,15 @@ export function decisionBlocks(v, key) {
+   const items = [...new Set([...v.leads.filter((l) => (l.refs || []).some(cite)).map((l) => `lead/${l.org}`), ...(v.tasks || []).filter((t) => (t.refs || []).some(cite)).map((t) => `task/${t.id}`)])].filter((x) => x !== own).sort();
+   return { own, items, people: [...new Set(d.blocks || [])].sort() };
+ }
 +// When a decision is due, in ms: a day (yyyy-mm-dd) means the end of that day, UTC; an ISO time means that moment, for a
 +// deadline with a known hour (cl-1.crm.decisions, 1 Dec 2026, patch D3: hand-overs that stop opening at 01:51 UTC must
 +// outrank decisions due at the end of the same day). null when there is no due or it is neither form.
@@ -61,12 +67,12 @@ index d329cbd..4399b70 100644
    const DAYMS = 86400000, end = (day) => Date.parse(day + 'T23:59:59Z'), today = end(new Date(now).toISOString().slice(0, 10));
    const name = (d) => (d.task ? (v.tasks || []).find((t) => t.id === d.task)?.title : (v.orgs || []).find((o) => o.id === d.org)?.name) || decisionKey(d);
    const rows = (v.decisions || []).filter((d) => d && decisionKey(d) && d.answer == null && d.closed == null).map((d) => {
--    const due = d.due && DAYISO.test(d.due) ? end(d.due) : null, blocked = new Set(d.blocks || []).size, waits = !!String(d.if_you_wait || '').trim();
-+    const due = decisionDueAt(d), blocked = new Set(d.blocks || []).size, waits = !!String(d.if_you_wait || '').trim();
+-    const due = d.due && DAYISO.test(d.due) ? end(d.due) : null, db = decisionBlocks(v, decisionKey(d)), blocked = db.items.length + db.people.length, waits = !!String(d.if_you_wait || '').trim();
++    const due = decisionDueAt(d), db = decisionBlocks(v, decisionKey(d)), blocked = db.items.length + db.people.length, waits = !!String(d.if_you_wait || '').trim();
      const tier = (due != null && due <= today + DAYMS && waits) || blocked >= 2 ? 'now' : (due != null && due <= today + 7 * DAYMS) || blocked === 1 ? 'week' : 'later';
      const asked = Date.parse(d.asked_at || '') || null;
      return { id: decisionKey(d), about: d.task ? 'task' : 'company', name: name(d), d, tier, blocked,
-@@ -1338,7 +1342,7 @@ export function decisionQueue(v, now = Date.now()) {
+@@ -1373,7 +1377,7 @@ export function decisionQueue(v, now = Date.now()) {
        stale: tier === 'later' && asked != null && now - asked > 7 * DAYMS, due, asked };
    });
    const by = (f) => (a, b) => f(a) - f(b), last = (x) => (x == null ? Infinity : x);
@@ -76,7 +82,7 @@ index d329cbd..4399b70 100644
    return rows.sort((a, b) => { for (const f of order) { const x = f(a, b); if (x) return x; } return a.id.localeCompare(b.id); })
      .map(({ due, asked, ...r }) => r);
 diff --git a/crm/site/app.js b/crm/site/app.js
-index e6b912b..3e3fd11 100644
+index 8b071d7..65a8354 100644
 --- a/crm/site/app.js
 +++ b/crm/site/app.js
 @@ -4,7 +4,7 @@
