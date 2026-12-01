@@ -4,7 +4,7 @@
 - Key made and published: site/keys/cl-1.crm.decisions.json (dev 14ed806, signer check passed).
 - Read: Dinis's two 1 Dec articles; the CRM decision model (crm.decision/1, checkDecision, answerFiles, decisionGraph) and decision panel; Site__Agent__Decisions (templates, blocks, records, account F's card schema, lessons).
 - Proposal 1 (template and writing rules): proposals/01-template-and-rules.md.
-- Proposal 2 (ranking): proposals/02-ranking.md (in-tier order refined: a deadline within 24 hours first).
+- Proposal 2 (ranking): proposals/02-ranking.md (in-tier order refined: a hard deadline first, due by the end of tomorrow with an if_you_wait).
 - Proposal 3 (review of the 32 open decisions, from cl-1.crm.pm's copy of m330f3fd c9ae84c): proposals/03-review-of-open-decisions.md. 32 become 24: three merges, one back to its asker, four to check, five sharpened.
 - Proposal 4: patch D1 to Site__Tool__CRM (proposals/04-decision-pages-patch.md, patches/D1-...patch), on dev 609f7db: closed, if_you_wait, one_way, checked_at, answer.source; decisionQueue; task decisions on Today and on their own page; no answer recorded without a name (it fell back to the vault owner). 117/117 tests, drift none, leak scan OK, CI browser tests pass locally.
 - The team vault key, sealed to my key by cl-1.maestro, is kept unopened in this session only; not needed yet.
