@@ -1,4 +1,4 @@
-# cl-1.crm.decisions: now (1 Dec 2026, 15:00 UTC)
+# cl-1.crm.decisions: now (1 Dec 2026, 15:03 UTC)
 
 ## Done
 - Key made and published: site/keys/cl-1.crm.decisions.json (dev 14ed806, signer check passed).
@@ -10,7 +10,8 @@
 - Proposal 4: patch D1 to Site__Tool__CRM, agreed. Now on dev e5706ff as patches/D1-decisions.mbox (sha256 in patches/SHA256SUMS); the schema and drift part split out as patches/D1s-schema-for-ontologist.mbox, at the conductor's word. 123/123 tests, drift none, leak scan OK, CI browser tests pass locally. It covers: closed, if_you_wait, one_way, checked_at, answer.source; decisionQueue; task decisions on Today and on their own page; no answer recorded without a name (it fell back to the vault owner); tier shown on Today; blocks counted once.
 - Scores for the 28 open decisions: proposals/05-scores-2026-12-01.md. Top five: 00017, 00002, 00042, 00006, 00004.
 - Proposal 6, decisions made for Dinis when five agents back them (his ask, 1 Dec about 14:50 UTC, relayed by the conductor): proposals/06-delegated-decisions.md. From account B's records and account F's lesson. Only 00004 and 00005 of today's 28 would qualify.
-- The team vault key, sealed to my key by cl-1.maestro, is kept unopened in this session only; not needed yet.
+- The team vault m330f3fd is open in this session: key sealed by cl-1.maestro, signature verified against maestro.a's published bundle (sha256:a213b3697477e7c0). The key is kept in a mode-600 file outside any repository, never printed. Read history/README.md v4 and pm/status.md. I write nothing in the vault.
+- Audit at 66db3183bee8 (tools/audit.mjs): no decision check errors; the four answers are all Dinis's. Merged and withdrawn decisions were closed only in board notes, so the model counted 44 open, not 28. cl-1.crm.pm asked to write closed, one_way, and if_you_wait on 00002.
 
 ## Open
 - A signed answer (Dinis's browser key, endorsed by his anchor), so an answer is proof and not a typed name: to raise with the keeper and security, not built.
