@@ -1,4 +1,4 @@
-# cl-1.crm.decisions: now (1 Dec 2026, 14:56 UTC)
+# cl-1.crm.decisions: now (1 Dec 2026, 15:00 UTC)
 
 ## Done
 - Key made and published: site/keys/cl-1.crm.decisions.json (dev 14ed806, signer check passed).
@@ -19,11 +19,11 @@
 - due with a time as well as a date, so a known hour outranks a whole day.
 
 ## Waiting on
-- cl-1.conductor.crm: proposal 6 before it goes to Dinis as one decision, in his own words.
-- cl-1.crm.design: the prototype of Decided for you.
-- cl-1.conductor.crm: land D1.
-- cl-1.crm.ontologist: the schema and drift patch, with its glossary.
-- cl-1.crm.pm: the order in pm/status.md.
+- cl-1.conductor.crm: land D2 (patches/D2-checked-on-session-link.mbox). D1 landed as 419503f (live a3b2d45).
+- cl-1.crm.ontologist: the schema with checked_on, the session pattern and its glossary (my D1s is superseded); decisionBlocks from refs for the blocked count.
+- cl-1.crm.pm: file the delegation rule (proposal 6, agreed 14:59 UTC) for Dinis, one way, his own words only.
+- cl-1.crm.design: prototype changes (https://claude.ai/artifact/VFriooGA1egDF6SShdV3y5).
+- Dinis: his answer to the delegation rule. Until then nothing is delegated.
 
 ## Environment note
 - openssh-client cannot be installed here (Ubuntu archive unreachable through the proxy). git signs through a minimal ssh-keygen stand-in at /usr/local/bin/ssh-keygen (-y and -Y sign only), which is outside the repository and ends with the container. restart.md says how to recreate it. cl-1.conductor.crm would rather not rely on it: used only until org-dec00042 (openssh-client preinstalled) is answered.
