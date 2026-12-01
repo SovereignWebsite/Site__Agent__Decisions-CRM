@@ -104,6 +104,7 @@ Names follow the CRM's glossary, at cl-1.crm.ontologist's review (1 Dec 2026, 15
 
 ## 7. The decision that goes to Dinis
 
+- **Title:** "Let your decisions agent decide small, reversible things"
 - **Question:** "Let cl-1.crm.decisions decide reversible decisions for you when five named agents all back the recommended option, with 4 hours before each takes effect and your undo always one press away, for 7 days?"
 - **Options:**
   - `yes`, "Yes, for 7 days, as written". Then: decisions that pass section 2 go to the five; when all agree, cl-1.crm.decisions decides; you see them in "Decided for you" and can reverse any.

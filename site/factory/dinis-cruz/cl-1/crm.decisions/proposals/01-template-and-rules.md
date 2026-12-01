@@ -41,6 +41,7 @@ A schema and model patch for these follows as proposal 4, after the review of th
 9. **Mark one-way doors.** `one_way: true`.
 10. **Safe if published.** The team vault may be published: no keys, no private names beyond Dinis, Angelo and Mondweep, no prices or customers that are not confirmed facts. Records by id only.
 11. **Plain British English, no em dashes.**
+12. **A title, separate from the question** (added 1 Dec, with patch V's `title` field). The title is plain words, at most 70 characters, with no ids, agent names or file names. It says what is at stake, for example "Check every change before the CRM site goes live". The question stays exact.
 
 ## Rules for answers
 
