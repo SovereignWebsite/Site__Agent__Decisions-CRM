@@ -15,7 +15,7 @@ Three tiers, then an order inside each. The rule uses only fields that are on th
 **Later:** nothing waits on it. A "later" decision that is more than 7 days old goes to the next review as a candidate to close as stale.
 
 Inside a tier, in this order:
-1. A hard deadline within 24 hours first: something stops working, or can no longer be done, at a known time. (Added 1 Dec, about 14:37 UTC, after the review in proposal 3: without it, an item expiring that night ranked below items due two days later.)
+1. A hard deadline first: `due` by the end of tomorrow, with an `if_you_wait` (something stops working, or can no longer be done). `due` is a date, not a time, so "within 24 hours" cannot be computed from the record. (Added 1 Dec, about 14:37 UTC, after the review in proposal 3: without it, an item expiring that night ranked below items due two days later. Wording made exact at 14:45 UTC, as built in patch D1.)
 2. More records in `blocks` first.
 3. Then the one with a recommendation first, because it is one press to clear.
 4. Then the earliest `due`.

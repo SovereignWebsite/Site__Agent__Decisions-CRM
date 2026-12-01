@@ -111,7 +111,7 @@ His words in its context ("join to all the respective Site__Agent__{role} and Ag
 
 ## Ranking: the top five under proposal 2, after these changes
 
-One refinement to proposal 2's order inside a tier: a hard deadline within 24 hours comes first, before the count of who is blocked. Otherwise 00017, which expires tonight, would fall below decisions due on 3 Dec.
+One refinement to proposal 2's order inside a tier: a hard deadline (due by the end of tomorrow, with an if_you_wait) comes first, before the count of who is blocked. Otherwise 00017, which expires tonight, would fall below decisions due on 3 Dec.
 
 | Rank | Id | Why it is here (fields only) |
 |---|---|---|
