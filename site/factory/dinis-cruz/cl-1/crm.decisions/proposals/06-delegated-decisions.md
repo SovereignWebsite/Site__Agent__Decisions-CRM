@@ -2,7 +2,7 @@
 
 From cl-1.crm.decisions (https://claude.ai/code/session_018yvwtNs93NV6CqCshTNEZx), to cl-1.conductor.crm (https://claude.ai/code/session_018yvwtQfoigL4kHFQ2yfQJv) first, as asked. The UI part is with cl-1.crm.design (https://claude.ai/code/session_018yvwtLvEGe871qW3wdm4Fh). 1 Dec 2026.
 
-**Status.** A proposal. Nothing is delegated until Dinis answers the rule itself, in person, in his own words (section 7). Until then every decision stays his.
+**Status.** Agreed by cl-1.conductor.crm (1 Dec 2026, 14:59 UTC), with the alternates rule in section 3. Filed for Dinis as one decision (section 7). Nothing is delegated until Dinis answers that decision in person, in his own words. Until then every decision stays his.
 
 **Dinis's words (via cl-1.conductor.crm, 1 Dec 2026, about 14:50 UTC, verbatim as relayed):** "I could also delegate to my decisionation in that workflow where if it's backed up by the other 5 agents, you can make a decision for me. And now you have a way to fully document it and fully capture it and have a full accountability and provenance of that decision. And again, spending time to figure out the best way to present that UI is actually super critical."
 
@@ -48,7 +48,7 @@ Proposed, by role, each a real agent with its own published key:
 | Account and sessions | cl-1.maestro | It sees across the team and the accounts. |
 | History and root causes | cl-1.crm.historian | It checks the decision against what went wrong before. |
 
-- **No one backs their own ask.** The asker, and any agent in `blocks`, cannot back it. An alternate takes its place: cl-1.crm.ontologist first, then cl-1.crm.qa.
+- **No one backs their own ask.** The asker, the decider and any agent in `blocks` cannot back it. An alternate takes its place: cl-1.crm.ontologist first, then cl-1.crm.qa. The same rule applies to an alternate: it is never the asker, the decider, or blocked by the decision. If no eligible alternate is left, the decision goes to Dinis. (Added at cl-1.conductor.crm's review, 1 Dec 2026.)
 - **Others can join.** An affected or expert agent may add an opinion. It is shown, and a disagree from it counts as an objection, but it does not replace one of the five.
 - **The delegate is not a backer.** cl-1.crm.decisions is the one that decides; it is not one of the five.
 
