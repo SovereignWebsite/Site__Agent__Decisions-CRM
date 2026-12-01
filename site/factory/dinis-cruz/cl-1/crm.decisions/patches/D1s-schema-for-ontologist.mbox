@@ -1,0 +1,137 @@
+From de748678e65ee6e0537f0232fd3b217570f83c20 Mon Sep 17 00:00:00 2001
+From: "cl-1.crm.decisions" <cl-1.crm.decisions@sovereignwebsite.dinis>
+Date: Tue, 1 Dec 2026 14:48:37 +0000
+Subject: [PATCH] crm.decision/1 schema and drift check for the fields in patch
+ D1 (for cl-1.crm.ontologist to land with its glossary)
+
+Optional if_you_wait, one_way, checked_at, answer.source, and closed
+{ reason: stale | merged | withdrawn, into?, by, at, note? } in
+crm/model/schemas/crm.decision-1.json; the drift check compares the model's
+DECISION_CLOSE_REASONS with closed.reason's enum. Offered to
+cl-1.crm.ontologist, who keeps the schemas and the glossary, at
+cl-1.conductor.crm's word (1 Dec 2026), so model, schema and glossary land
+together. Applies after D1.
+
+Agent: cl-1.crm.decisions@SovereignWebsite.dinis
+Claude-Session: https://claude.ai/code/session_018yvwtNs93NV6CqCshTNEZx
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ crm/model/schemas/crm.decision-1.json | 72 ++++++++++++++++++++++++++-
+ crm/tools/drift-check.mjs             |  1 +
+ 2 files changed, 71 insertions(+), 2 deletions(-)
+
+diff --git a/crm/model/schemas/crm.decision-1.json b/crm/model/schemas/crm.decision-1.json
+index 4c45414..63b1b72 100644
+--- a/crm/model/schemas/crm.decision-1.json
++++ b/crm/model/schemas/crm.decision-1.json
+@@ -2,11 +2,11 @@
+   "$schema": "https://json-schema.org/draft/2020-12/schema",
+   "$id": "https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/model/schemas/crm.decision-1.json",
+   "title": "crm.decision/1",
+-  "description": "A decision. A question with 2 to 6 options, about one company (org) or, with patch B, one task (task).",
++  "description": "A decision. A question with 2 to 6 options, about one company (org) or, with patch B, one task (task). Optional since 1 Dec 2026 (cl-1.crm.decisions): if_you_wait, one_way, checked_at, closed (never with answer) and answer.source.",
+   "x-crm": {
+     "path": "crm/decisions/<org-or-task-id>.json",
+     "status": "current",
+-    "model": "Site__Tool__CRM crm/model/crm.mjs checkDecision, answerFiles",
++    "model": "Site__Tool__CRM crm/model/crm.mjs checkDecision, answerFiles, closeDecisionFiles, decisionQueue",
+     "read_as_same": [],
+     "key": "the file name"
+   },
+@@ -86,6 +86,19 @@
+       "type": "string",
+       "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+     },
++    "if_you_wait": {
++      "type": "string",
++      "description": "One line: what happens, and to whom, if there is no answer by due."
++    },
++    "one_way": {
++      "type": "boolean",
++      "description": "Keys, deleting, sending email, posting, money or legal: shown with a mark."
++    },
++    "checked_at": {
++      "type": "string",
++      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
++      "description": "When the facts in context were last confirmed."
++    },
+     "answer": {
+       "type": "object",
+       "required": [
+@@ -108,6 +121,61 @@
+         "at": {
+           "type": "string",
+           "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?Z$"
++        },
++        "source": {
++          "type": "object",
++          "required": [
++            "words",
++            "session"
++          ],
++          "description": "Only for an answer given outside the page: the decider's own words, verbatim, and where they were given.",
++          "properties": {
++            "words": {
++              "type": "string",
++              "minLength": 1
++            },
++            "session": {
++              "type": "string",
++              "minLength": 1
++            },
++            "event": {
++              "type": "string"
++            }
++          }
++        }
++      }
++    },
++    "closed": {
++      "type": "object",
++      "required": [
++        "reason",
++        "by",
++        "at"
++      ],
++      "description": "Taken off the list without an answer. Never together with answer.",
++      "properties": {
++        "reason": {
++          "enum": [
++            "stale",
++            "merged",
++            "withdrawn"
++          ]
++        },
++        "into": {
++          "type": "string",
++          "description": "With merged: the decision it was merged into."
++        },
++        "by": {
++          "type": "string",
++          "minLength": 1
++        },
++        "at": {
++          "type": "string",
++          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?Z$"
++        },
++        "note": {
++          "type": "string",
++          "maxLength": 500
+         }
+       }
+     },
+diff --git a/crm/tools/drift-check.mjs b/crm/tools/drift-check.mjs
+index 26ad334..a3fb425 100644
+--- a/crm/tools/drift-check.mjs
++++ b/crm/tools/drift-check.mjs
+@@ -62,6 +62,7 @@ if (model) {
+   if (m.checkObjectives && sources) { const p = join(sources, 'docs', 'objectives.json'); if (existsSync(p)) { let doc = null; try { doc = JSON.parse(readFileSync(p, 'utf8')); } catch { drift.push('docs/objectives.json is not JSON'); } if (doc) for (const e of m.checkObjectives(doc)) drift.push(`docs/objectives.json: ${e}`); } }
+   if (m.KEY_ROLES) same('keychain roles (KEY_ROLES)', [...m.KEY_ROLES, 'personal'], P('crm.keychain/1').vaults.items.properties.role.enum);
+   if (m.VAULT_SCHEMAS) for (const k of Object.keys(m.VAULT_SCHEMAS)) if (!schemas[k] && !['crm.demo/1', 'demo.twin/1'].includes(k)) drift.push(`manifest schema ${k} is in VAULT_SCHEMAS but has no schema file`);
++  if (m.DECISION_CLOSE_REASONS) same('decision close reasons (DECISION_CLOSE_REASONS)', m.DECISION_CLOSE_REASONS, P('crm.decision/1').closed.properties.reason.enum);
+   if (m.TASK_STAGES) same('task stages (TASK_STAGES)', m.TASK_STAGES.map((s) => s.id), P('crm.task/1').stage.enum);
+   else notes.push('model has no crm.task/1 yet (patch B not landed)');
+ }
+-- 
+2.43.0
+

@@ -1,10 +1,10 @@
-From cb186b69bc24b36a3c54e3e199b71c9f70b0e1c5 Mon Sep 17 00:00:00 2001
+From 4a1873fab5629f533f22c5d1f2eeadd6b5188d39 Mon Sep 17 00:00:00 2001
 From: "cl-1.crm.decisions" <cl-1.crm.decisions@sovereignwebsite.dinis>
 Date: Tue, 1 Dec 2026 14:43:38 +0000
 Subject: [PATCH] decisions: closed, if_you_wait, one_way, checked_at, answer
  source; ranked queue; task decisions on Today (cl-1.crm.decisions, patch D1)
 
-Model (crm/model/crm.mjs, schema crm.decision/1, all fields optional):
+Model (crm/model/crm.mjs; all fields optional):
 - if_you_wait, one_way, checked_at, and answer.source (the decider's own
   words with the session and event, for an answer given outside the page).
 - closed { reason: stale | merged | withdrawn, into?, by, at, note? } and
@@ -15,7 +15,9 @@ Model (crm/model/crm.mjs, schema crm.decision/1, all fields optional):
   tiers now / week / later from due, if_you_wait and blocks; inside a tier
   a deadline by the end of tomorrow first, then most blocked, then those
   with a recommendation, then due, then asked. Companies and tasks alike.
-- drift check: DECISION_CLOSE_REASONS against the schema.
+- Blocks are counted once each; waitingOn leaves out closed decisions.
+- The schema and drift check for these fields are a separate patch, for
+  cl-1.crm.ontologist to land with its glossary (cl-1.conductor.crm's word).
 
 Site (crm/site/app.js, style.css):
 - Today's "Decisions waiting" uses decisionQueue, so a task's decision
@@ -23,15 +25,15 @@ Site (crm/site/app.js, style.css):
 - A task's decision has a page, #/decision/<task id>.
 - The panel shows the one-way mark, "If you wait", when the facts were
   checked, a closed decision (no buttons, "Not an answer"), and the source
-  words of an answer given elsewhere.
+  words of an answer given elsewhere. Today shows each decision's tier.
 - An answer is recorded only under the name this browser was given (or
   Owner A in the demo). Before: by = me() || 'unnamed', and me() falls back
   to the vault manifest's owner, so an answer from a browser with no name
   was recorded as the owner's. This is still a typed name, not a signature.
 
-Tests: crm/tests/decisions.test.mjs (5), browser-decision.cjs extended
+Tests: crm/tests/decisions.test.mjs (6), browser-decision.cjs extended
 (task decision on Today and its page, closed decision, one-way and if you
-wait). node --test 117/117 on dev 609f7db, drift none, leak scan OK, and the CI browser
+wait). node --test 123/123 on dev e5706ff, drift none, leak scan OK, and the CI browser
 tests (hot, actions, outbox, ask, coldwalk, invite, drafts, decision,
 foryou-index, vault-app) pass locally.
 
@@ -41,21 +43,19 @@ Agent: cl-1.crm.decisions@SovereignWebsite.dinis
 Claude-Session: https://claude.ai/code/session_018yvwtNs93NV6CqCshTNEZx
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 ---
- crm/model/crm.mjs                     | 74 ++++++++++++++++++++++++--
- crm/model/schemas/crm.decision-1.json | 72 ++++++++++++++++++++++++-
- crm/site/app.js                       | 62 ++++++++++++++--------
- crm/site/style.css                    |  7 +++
- crm/tests/browser-decision.cjs        | 38 ++++++++++++++
- crm/tests/decisions.test.mjs          | 76 +++++++++++++++++++++++++++
- crm/tools/drift-check.mjs             |  1 +
- 7 files changed, 302 insertions(+), 28 deletions(-)
+ crm/model/crm.mjs              | 76 +++++++++++++++++++++++++++---
+ crm/site/app.js                | 62 +++++++++++++++---------
+ crm/site/style.css             |  7 +++
+ crm/tests/browser-decision.cjs | 39 +++++++++++++++
+ crm/tests/decisions.test.mjs   | 86 ++++++++++++++++++++++++++++++++++
+ 5 files changed, 243 insertions(+), 27 deletions(-)
  create mode 100644 crm/tests/decisions.test.mjs
 
 diff --git a/crm/model/crm.mjs b/crm/model/crm.mjs
-index 9a96ee4..cdac29b 100644
+index 1acd223..309b364 100644
 --- a/crm/model/crm.mjs
 +++ b/crm/model/crm.mjs
-@@ -1213,23 +1213,87 @@ export function checkDecision(v, d) {
+@@ -1220,23 +1220,87 @@ export function checkDecision(v, d) {
    if (d.blocks != null && !Array.isArray(d.blocks)) e.push(`${where}: blocks must be a list`);
    if (d.due != null && !DAYISO.test(d.due)) e.push(`${where}: due must be yyyy-mm-dd`);
    if (d.answer != null && (!ids.includes(d.answer.option) || !ISO.test(d.answer.at || '') || !d.answer.by)) e.push(`${where}: the answer needs an option, by and at`);
@@ -120,7 +120,7 @@ index 9a96ee4..cdac29b 100644
 +  return [{ path: `crm/decisions/${decisionKey(d)}.json`, record: rec, text: JSON.stringify(rec, null, 2) + '\n' }];
 +}
 +// What the decider answers first (cl-1.crm.decisions, 1 Dec 2026, proposal 2), from the record's own fields only:
-+//   tier now:   due by the end of tomorrow (or past) with an if_you_wait, or two or more blocked;
++//   tier now:   due by the end of tomorrow (or past) with an if_you_wait, or two or more blocked (each counted once);
 +//   tier week:  due within 7 days, or one blocked;   tier later: nothing waits (stale after 7 days asked).
 +// Inside a tier: a hard deadline (due by the end of tomorrow, with an if_you_wait), then more blocked, then those with a
 +// recommendation (one press), then the earliest due, then the oldest asked. Open means neither answered nor closed;
@@ -130,7 +130,7 @@ index 9a96ee4..cdac29b 100644
 +  const DAYMS = 86400000, end = (day) => Date.parse(day + 'T23:59:59Z'), today = end(new Date(now).toISOString().slice(0, 10));
 +  const name = (d) => (d.task ? (v.tasks || []).find((t) => t.id === d.task)?.title : (v.orgs || []).find((o) => o.id === d.org)?.name) || decisionKey(d);
 +  const rows = (v.decisions || []).filter((d) => d && decisionKey(d) && d.answer == null && d.closed == null).map((d) => {
-+    const due = d.due && DAYISO.test(d.due) ? end(d.due) : null, blocked = (d.blocks || []).length, waits = !!String(d.if_you_wait || '').trim();
++    const due = d.due && DAYISO.test(d.due) ? end(d.due) : null, blocked = new Set(d.blocks || []).size, waits = !!String(d.if_you_wait || '').trim();
 +    const tier = (due != null && due <= today + DAYMS && waits) || blocked >= 2 ? 'now' : (due != null && due <= today + 7 * DAYMS) || blocked === 1 ? 'week' : 'later';
 +    const asked = Date.parse(d.asked_at || '') || null;
 +    return { id: decisionKey(d), about: d.task ? 'task' : 'company', name: name(d), d, tier, blocked,
@@ -146,7 +146,7 @@ index 9a96ee4..cdac29b 100644
  // The decision's graph: the decision in the middle, the people it blocks and its owner around it.
  export function decisionGraph(v, org) {
    const d = decisionFor(v, org); if (!d) return null;
-@@ -1299,7 +1363,7 @@ export function taskBoard(v, now) {
+@@ -1306,7 +1370,7 @@ export function taskBoard(v, now) {
    return (v.tasks || []).map((t) => ({ ...t, open: !TASK_DONE.has(t.stage), overdue: !!(t.next_step_due && !TASK_DONE.has(t.stage) && Date.parse(t.next_step_due + 'T23:59:59Z') < now) }))
      .sort((a, b) => (b.open - a.open) || (order.get(a.stage) - order.get(b.stage)) || (b.overdue - a.overdue) || String(a.next_step_due || '9').localeCompare(String(b.next_step_due || '9')) || a.id.localeCompare(b.id));
  }
@@ -155,7 +155,7 @@ index 9a96ee4..cdac29b 100644
    const opt = (d.options || []).find((o) => o.id === option);
    if (!opt) throw new Error(`unknown option ${option}`);
    if (!by) throw new Error('an answer needs who gave it');
-@@ -1307,7 +1371,7 @@ function answerTaskFiles(v, d, { option, note, by, at }) {
+@@ -1314,7 +1378,7 @@ function answerTaskFiles(v, d, { option, note, by, at }) {
    const t = (v.tasks || []).find((x) => x.id === d.task);
    if (!t) throw new Error(`no such task ${d.task}`);
    at = isoSeconds(at);
@@ -164,108 +164,17 @@ index 9a96ee4..cdac29b 100644
    const task = taskFile(v, { ...t, by, stage: 'done', next_step: `Decided: ${opt.label}${opt.then ? ' (' + opt.then + ')' : ''}`.slice(0, 200), next_step_due: '', at });
    return [{ path: `crm/decisions/${d.task}.json`, record: rec, text: JSON.stringify(rec, null, 2) + '\n' }, ...task];
  }
-diff --git a/crm/model/schemas/crm.decision-1.json b/crm/model/schemas/crm.decision-1.json
-index 52122e6..b3be4b8 100644
---- a/crm/model/schemas/crm.decision-1.json
-+++ b/crm/model/schemas/crm.decision-1.json
-@@ -2,11 +2,11 @@
-   "$schema": "https://json-schema.org/draft/2020-12/schema",
-   "$id": "https://github.com/SovereignWebsite/Site__Tool__CRM/blob/dev/crm/model/schemas/crm.decision-1.json",
-   "title": "crm.decision/1",
--  "description": "A decision. A question with 2 to 6 options, about one company (org) or, with patch B, one task (task).",
-+  "description": "A decision. A question with 2 to 6 options, about one company (org) or, with patch B, one task (task). Optional since 1 Dec 2026 (cl-1.crm.decisions): if_you_wait, one_way, checked_at, closed (never with answer) and answer.source.",
-   "x-crm": {
-     "path": "crm/decisions/<org-or-task-id>.json",
-     "status": "current",
--    "model": "Site__Tool__CRM crm/model/crm.mjs checkDecision, answerFiles",
-+    "model": "Site__Tool__CRM crm/model/crm.mjs checkDecision, answerFiles, closeDecisionFiles, decisionQueue",
-     "read_as_same": [],
-     "key": "the file name"
-   },
-@@ -86,6 +86,19 @@
-       "type": "string",
-       "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
-     },
-+    "if_you_wait": {
-+      "type": "string",
-+      "description": "One line: what happens, and to whom, if there is no answer by due."
-+    },
-+    "one_way": {
-+      "type": "boolean",
-+      "description": "Keys, deleting, sending email, posting, money or legal: shown with a mark."
-+    },
-+    "checked_at": {
-+      "type": "string",
-+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
-+      "description": "When the facts in context were last confirmed."
-+    },
-     "answer": {
-       "type": "object",
-       "required": [
-@@ -108,6 +121,61 @@
-         "at": {
-           "type": "string",
-           "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?Z$"
-+        },
-+        "source": {
-+          "type": "object",
-+          "required": [
-+            "words",
-+            "session"
-+          ],
-+          "description": "Only for an answer given outside the page: the decider's own words, verbatim, and where they were given.",
-+          "properties": {
-+            "words": {
-+              "type": "string",
-+              "minLength": 1
-+            },
-+            "session": {
-+              "type": "string",
-+              "minLength": 1
-+            },
-+            "event": {
-+              "type": "string"
-+            }
-+          }
-+        }
-+      }
-+    },
-+    "closed": {
-+      "type": "object",
-+      "required": [
-+        "reason",
-+        "by",
-+        "at"
-+      ],
-+      "description": "Taken off the list without an answer. Never together with answer.",
-+      "properties": {
-+        "reason": {
-+          "enum": [
-+            "stale",
-+            "merged",
-+            "withdrawn"
-+          ]
-+        },
-+        "into": {
-+          "type": "string",
-+          "description": "With merged: the decision it was merged into."
-+        },
-+        "by": {
-+          "type": "string",
-+          "minLength": 1
-+        },
-+        "at": {
-+          "type": "string",
-+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?Z$"
-+        },
-+        "note": {
-+          "type": "string",
-+          "maxLength": 500
-         }
-       }
-     },
+@@ -1539,7 +1603,7 @@ export function waitingOn(v, who = {}) {
+   const leadIds = new Set(lead.map((l) => l.id));
+   const task = (v.tasks || []).filter((t) => t.stage === 'waiting' && named('waiting on ' + (t.waiting_on || ''))).map((t) => ({ id: t.id, name: t.title, owner: t.owner, due: t.next_step_due || null }));
+   const taskIds = new Set(task.map((t) => t.id));
+-  const decision = (v.decisions || []).filter((d) => !d.answer && ((who.person && d.decider === who.person) || leadIds.has(d.org) || taskIds.has(d.task))).map((d) => ({ id: d.task ?? d.org, name: d.question, asked_by: d.asked_by || null, due: d.due || null, recommendation: d.recommendation || null }));
++  const decision = (v.decisions || []).filter((d) => !d.answer && !d.closed && ((who.person && d.decider === who.person) || leadIds.has(d.org) || taskIds.has(d.task))).map((d) => ({ id: d.task ?? d.org, name: d.question, asked_by: d.asked_by || null, due: d.due || null, recommendation: d.recommendation || null }));
+   const onboarding = who.waits ? (v.onboarding || []).filter((o) => o.waits === who.waits && !['paused', 'opened'].includes(o.stage)).map((o) => ({ id: o.case, name: o.case, stage: o.stage, track: o.track || 'site', since: o.since })) : [];
+   const tagged = (c) => who.person && ((c.tagged || []).includes(who.person) || (c.call?.with || []).includes(who.person));
+   const blocker = who.person ? (v.comments || []).filter((c) => c.kind === 'blocker' && tagged(c) && openBlockers(v, c.on.type, c.on.id).some((x) => x.id === c.id)).map((c) => ({ id: c.id, name: c.text.slice(0, 120), on: c.on, by: c.by, at: c.at })) : [];
 diff --git a/crm/site/app.js b/crm/site/app.js
-index 7273f85..5223515 100644
+index a517d0d..4911f54 100644
 --- a/crm/site/app.js
 +++ b/crm/site/app.js
 @@ -4,7 +4,7 @@
@@ -274,7 +183,7 @@ index 7273f85..5223515 100644
  // By crm.dev.a@AgentiCCells.dinis, 2026-11-23. Apache-2.0.
 -import { decisionFor, answerFiles, decisionGraph, sectionsFor, crmWarnings, dashboard, filterBoard, BOARD_FILTERS, peopleByType, hotList, onboardingFile, ONBOARDING_STAGES, WAITS, newCaseId } from './crm.mjs';
 +import { decisionFor, answerFiles, decisionGraph, decisionQueue, sectionsFor, crmWarnings, dashboard, filterBoard, BOARD_FILTERS, peopleByType, hotList, onboardingFile, ONBOARDING_STAGES, WAITS, newCaseId } from './crm.mjs';
- import { personalVaultFiles } from './crm.mjs';
+ import { personalVaultFiles, readPersonal, checkPersonal, browserFile, browserActive } from './crm.mjs';
  import { readVault, checkCrm, leadBoard, followUps, company, contacts, unlinkedThreads, linkFile, companyFiles, personFile, newVaultFiles, newId, KINDS, actionFile, leadEditFile, timeline, ACTION_KINDS, importFiles, IMPORT_COLUMNS, theDay, FOLLOW_UP_DAYS, keyRecord, keyFile, personKey, nudgeWarning, outbox, outboxDraftFile, approvalFile, DAY } from './crm.mjs';
  import { keyKind, openVault, readAll, merge, whyNotWritable, writeFiles, createCrmVault } from './vault.js';
 @@ -226,7 +226,7 @@ function companyPage(id) {
@@ -362,11 +271,11 @@ index 7273f85..5223515 100644
      <p class="welcome-ways"><a class="button" href="#/me">Invited to a team? Connect here</a> <button type="button" id="welcome-hide" class="quiet">Keep exploring the demo</button></p></section>` : ''}
    <p id="for-you-note" hidden></p>
 -  ${(() => { const q = openDecisions(); return q.length ? `<section class="decisions-waiting" aria-label="Decisions waiting"><h2>Decisions waiting: ${q.length}</h2><ul class="list">${q.map((x) => `<li><a href="#/company/${esc(x.org)}">${esc(x.d.question || x.name)}</a> <span class="muted small">${esc(x.name)}</span> ${dueText(x)}</li>`).join('')}</ul></section>` : ''; })()}
-+  ${(() => { const q = openDecisions(); return q.length ? `<section class="decisions-waiting" aria-label="Decisions waiting"><h2>Decisions waiting: ${q.length}</h2><ul class="list">${q.map((x) => `<li><a href="${esc(decisionHref(x.id))}">${esc(x.d.question || x.name)}</a>${x.d.one_way ? ' <span class="badge">One way</span>' : ''} <span class="muted small">${esc(x.name)}</span> ${dueText(x)}</li>`).join('')}</ul></section>` : ''; })()}
++  ${(() => { const q = openDecisions(); return q.length ? `<section class="decisions-waiting" aria-label="Decisions waiting"><h2>Decisions waiting: ${q.length}</h2><ul class="list">${q.map((x) => `<li><a href="${esc(decisionHref(x.id))}">${esc(x.d.question || x.name)}</a>${x.d.one_way ? ' <span class="badge">One way</span>' : ''} <span class="badge d-tier t-${esc(x.tier)}">${x.tier === 'now' ? 'Now' : x.tier === 'week' ? 'This week' : 'Later'}</span> <span class="muted small">${esc(x.name)}</span> ${dueText(x)}</li>`).join('')}</ul></section>` : ''; })()}
    ${dashboardPanel()}
    <h2 class="everyone">${mineOnly ? 'Your companies today' : 'Everyone, today'}</h2>
    <p class="today-count">${d.cards.length ? `${d.cards.length} ${d.cards.length === 1 ? 'company' : 'companies'} need you: ${parts.join(', ')}.` : 'Nothing needs doing today.'}</p>
-@@ -823,7 +839,10 @@ function wireActions() {
+@@ -881,7 +897,10 @@ function wireActions() {
    $('#add-hot')?.addEventListener('submit', (ev) => { ev.preventDefault(); ask('Start a case?', () => onboardingFile(V, newCaseId(), { stage: 'invited', org: $('#h-org').value || null, by: me(), at: nowIso() })); });
    $('#welcome-hide')?.addEventListener('click', () => { try { localStorage.setItem(WELCOME_KEY, '1'); } catch {} $('.welcome')?.remove(); });
    $('#decide')?.addEventListener('submit', (ev) => { ev.preventDefault(); const option = ev.submitter?.value; if (!option) return;
@@ -378,7 +287,7 @@ index 7273f85..5223515 100644
      const d = decisionFor(V, org), o = (d?.options || []).find((x) => x.id === option), lead = V.leads.find((l) => l.org === org);
      let files = null, err = null;
      try { files = answerFiles(V, org, { option, note, by, at: nowIso() }); } catch (e) { err = e; }
-@@ -883,6 +902,7 @@ const PAGE_TITLES = { today: 'Today', hot: 'Hot list', board: 'Lead board', 'fol
+@@ -941,6 +960,7 @@ const PAGE_TITLES = { today: 'Today', hot: 'Hot list', board: 'Lead board', 'fol
  function readTrail() { try { const t = JSON.parse(sessionStorage.getItem(TRAIL_KEY) || '[]'); return Array.isArray(t) ? t.filter((e) => e && typeof e.h === 'string' && e.h.startsWith('#/')) : []; } catch { return []; } }
  function pageTitle(page, id, query) {
    if (page === 'company') return V?.orgs.find((o) => o.id === id)?.name || 'Company';
@@ -386,7 +295,7 @@ index 7273f85..5223515 100644
    if (page === 'board' && query) { const f = boardQuery(); const parts = Object.entries(f).map(([k, v]) => filterValue(k, v)); return parts.length ? `Lead board: ${parts.join(', ')}` : 'Lead board'; }
    return PAGE_TITLES[page] || 'Today';
  }
-@@ -1108,7 +1128,7 @@ function draftPage(person) {
+@@ -1166,7 +1186,7 @@ function draftPage(person) {
  async function route() {
    const [path, query] = (location.hash.slice(1) || '/today').split('?');
    const [, page, id] = path.split('/');
@@ -414,10 +323,10 @@ index d2c383d..a87c631 100644
  .d-answer { font-size: 18px; padding: 8px 12px; border-radius: 8px; background: var(--accent-soft); }
  .d-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 14px 0 6px; }
 diff --git a/crm/tests/browser-decision.cjs b/crm/tests/browser-decision.cjs
-index 7c29082..ab590bb 100644
+index 7c29082..4a933bb 100644
 --- a/crm/tests/browser-decision.cjs
 +++ b/crm/tests/browser-decision.cjs
-@@ -70,6 +70,44 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
+@@ -70,6 +70,45 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
      check(/^Overdue/.test(((await p.textContent('.decision .q-overdue').catch(() => '')) || '').trim()), 'overdue: the decision has no Overdue tag');
      await ctx.close();
    }
@@ -442,6 +351,7 @@ index 7c29082..ab590bb 100644
 +    check(/Parked or Paused \(demo\)\?/.test(list), 'task decision: not on Today');
 +    check(!/The merged one/.test(list), 'closed decision: still on Today');
 +    check(/One way/.test(list), 'one way: no mark on Today');
++    check(/(Now|This week|Later)/.test(list), 'tier: not shown on Today');
 +    check(!!(await p.$('.decisions-waiting a[href="#/decision/task0901"]')), 'task decision: Today does not link to #/decision/task0901');
 +    await p.goto(BASE + '#/decision/task0901'); await p.waitForSelector('#decide');
 +    check(/Pick the glossary words \(demo\)/.test(await p.textContent('h1')), 'task decision page: not named after the task');
@@ -464,10 +374,10 @@ index 7c29082..ab590bb 100644
    process.exit(errors.length ? 1 : 0);
 diff --git a/crm/tests/decisions.test.mjs b/crm/tests/decisions.test.mjs
 new file mode 100644
-index 0000000..061b94e
+index 0000000..9c6b38c
 --- /dev/null
 +++ b/crm/tests/decisions.test.mjs
-@@ -0,0 +1,76 @@
+@@ -0,0 +1,86 @@
 +// Decisions: the optional fields, closing without an answer, an answer's source, and the order the decider answers in
 +// (cl-1.crm.decisions, 1 Dec 2026; proposals 1 and 2 in Site__Agent__Decisions-CRM). Made-up records only.
 +import { test } from 'node:test';
@@ -544,18 +454,16 @@ index 0000000..061b94e
 +  const [r] = crm.decisionQueue(v, NOW);
 +  assert.equal(r.id, 'task0001'); assert.equal(r.about, 'task'); assert.equal(r.name, 'Write the glossary'); assert.equal(r.tier, 'now');
 +});
-diff --git a/crm/tools/drift-check.mjs b/crm/tools/drift-check.mjs
-index 72be3b6..dd8a0a2 100644
---- a/crm/tools/drift-check.mjs
-+++ b/crm/tools/drift-check.mjs
-@@ -62,6 +62,7 @@ if (model) {
-   if (m.checkObjectives && sources) { const p = join(sources, 'docs', 'objectives.json'); if (existsSync(p)) { let doc = null; try { doc = JSON.parse(readFileSync(p, 'utf8')); } catch { drift.push('docs/objectives.json is not JSON'); } if (doc) for (const e of m.checkObjectives(doc)) drift.push(`docs/objectives.json: ${e}`); } }
-   if (m.KEY_ROLES) same('keychain roles (KEY_ROLES)', [...m.KEY_ROLES, 'personal'], P('crm.keychain/1').vaults.items.properties.role.enum);
-   if (m.VAULT_SCHEMAS) for (const k of Object.keys(m.VAULT_SCHEMAS)) if (!schemas[k] && !['crm.demo/1', 'demo.twin/1'].includes(k)) drift.push(`manifest schema ${k} is in VAULT_SCHEMAS but has no schema file`);
-+  if (m.DECISION_CLOSE_REASONS) same('decision close reasons (DECISION_CLOSE_REASONS)', m.DECISION_CLOSE_REASONS, P('crm.decision/1').closed.properties.reason.enum);
-   if (m.TASK_STAGES) same('task stages (TASK_STAGES)', m.TASK_STAGES.map((s) => s.id), P('crm.task/1').stage.enum);
-   else notes.push('model has no crm.task/1 yet (patch B not landed)');
- }
++
++test('a person blocked twice counts once; a closed decision waits on nobody', () => {
++  const v = vault(org('a'), dec('a', { blocks: ['p1', 'p1'], due: '2026-12-20' }));
++  const [r] = crm.decisionQueue(v, NOW);
++  assert.equal(r.blocked, 1); assert.equal(r.tier, 'week');
++  const open = vault(org('b'), dec('b', { decider: 'p-dec' }), { 'people/p-dec/person.json': j({ schema: 'crm.person/1', id: 'p-dec', name: 'Decider Example', added_by: 'Owner A', added_at: AT }) });
++  assert.equal(crm.waitingOn(open, { person: "p-dec", name: "Decider Example" }).counts.decision, 1);
++  const shut = vault(org('b'), dec('b', { decider: 'p-dec', closed: { reason: 'stale', by: 'Owner B', at: AT } }), { 'people/p-dec/person.json': j({ schema: 'crm.person/1', id: 'p-dec', name: 'Decider Example', added_by: 'Owner A', added_at: AT }) });
++  assert.equal(crm.waitingOn(shut, { person: "p-dec", name: "Decider Example" }).counts.decision, 0);
++});
 -- 
 2.43.0
 

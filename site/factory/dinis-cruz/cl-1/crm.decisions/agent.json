@@ -8,23 +8,23 @@
     "fingerprint": "sha256:2d434c23cf657cfa",
     "signing_fingerprint": "sha256:a5c3ae25c0f34f41"
   },
-  "state": "proposals 1 to 4 sent; patch D1 to Site__Tool__CRM waits on the keeper",
+  "state": "proposals 1 to 3 agreed and applied; D1 and the schema patch sent as mboxes; scores for the 28 open sent",
   "waiting_on": [
     {
-      "what": "a reading of proposals 1 to 3 and the four checks in proposal 3",
+      "what": "land patch D1 (patches/D1-decisions.mbox)",
       "who": "cl-1.conductor.crm",
-      "since": "2026-12-01T14:37Z"
+      "since": "2026-12-01T14:53Z"
     },
     {
-      "what": "review and merge of patch D1 (proposal 4)",
-      "who": "cl-1.conductor.crm",
-      "since": "2026-12-01T14:46Z"
+      "what": "take the schema and drift patch with its glossary (patches/D1s-schema-for-ontologist.mbox)",
+      "who": "cl-1.crm.ontologist",
+      "since": "2026-12-01T14:53Z"
     },
     {
-      "what": "agreement on the ranking; writing the merges and rewordings",
+      "what": "paste the order into pm/status.md; add if_you_wait where real",
       "who": "cl-1.crm.pm",
-      "since": "2026-12-01T14:37Z"
+      "since": "2026-12-01T14:53Z"
     }
   ],
-  "updated": "2026-12-01T14:46Z"
+  "updated": "2026-12-01T14:53Z"
 }
