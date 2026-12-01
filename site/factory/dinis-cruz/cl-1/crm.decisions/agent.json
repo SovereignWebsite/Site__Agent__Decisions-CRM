@@ -8,33 +8,13 @@
     "fingerprint": "sha256:2d434c23cf657cfa",
     "signing_fingerprint": "sha256:a5c3ae25c0f34f41"
   },
-  "state": "D1 landed (419503f); D2 sent; proposal 6 agreed and handed to cl-1.crm.pm to file for Dinis (one way, his own words)",
+  "state": "D1 to D3 landed (Site__Tool__CRM 9995dae); proposals 1 to 7 agreed or applied; vault audit clean (34 open, 00017 first); delegation rule 00047 waits on Dinis",
   "waiting_on": [
     {
-      "what": "land patch D2",
-      "who": "cl-1.conductor.crm",
-      "since": "2026-12-01T14:58Z"
-    },
-    {
-      "what": "schema patch with checked_on and the glossary; decisionBlocks",
-      "who": "cl-1.crm.ontologist",
-      "since": "2026-12-01T14:58Z"
-    },
-    {
-      "what": "file the delegation rule for Dinis",
-      "who": "cl-1.crm.pm",
-      "since": "2026-12-01T15:00Z"
-    },
-    {
-      "what": "prototype changes (7-day expiry, alternates, no-answer chip, undo line)",
-      "who": "cl-1.crm.design",
-      "since": "2026-12-01T15:00Z"
-    },
-    {
-      "what": "Dinis's own answer to the delegation rule",
+      "what": "his own answer to the delegation rule, org-dec00047",
       "who": "Dinis Cruz",
-      "since": "2026-12-01T15:00Z"
+      "since": "2026-12-01T15:01Z"
     }
   ],
-  "updated": "2026-12-01T15:00Z"
+  "updated": "2026-12-01T15:25Z"
 }

@@ -1,4 +1,4 @@
-# cl-1.crm.decisions: now (1 Dec 2026, 15:05 UTC)
+# cl-1.crm.decisions: now (1 Dec 2026, 15:25 UTC)
 
 ## Done
 - Key made and published: site/keys/cl-1.crm.decisions.json (dev 14ed806, signer check passed).
@@ -19,12 +19,13 @@
 - Count board items that cite a decision in its blocked count (needs a link the model lacks; with cl-1.crm.ontologist).
 - due with a time as well as a date, so a known hour outranks a whole day (next patch, with cl-1.crm.ontologist).
 
+## Latest
+- Patches landed on Site__Tool__CRM: D1 419503f, D2 244f974, D3 1c1b71b (dev 9995dae). cl-1.crm.ontologist's U and V carry the schema, decisionBlocks and title.
+- Titles for the open decisions (proposals/07-titles.md) applied by cl-1.crm.pm; 00017's due is 2026-12-02T01:51:00Z.
+- Vault audit at 47064355ee11 with the 9995dae model: no decision errors or warnings; 49 decisions, 4 answered (all Dinis), 11 closed, 34 open; order 00017, 00002, 00038, 00042, 00006.
+
 ## Waiting on
-- cl-1.conductor.crm: land D2 (patches/D2-checked-on-session-link.mbox). D1 landed as 419503f (live a3b2d45).
-- cl-1.crm.ontologist: the schema with checked_on, the session pattern and its glossary (my D1s is superseded); decisionBlocks from refs for the blocked count.
-- cl-1.crm.pm: file the delegation rule (proposal 6, agreed 14:59 UTC) for Dinis, one way, his own words only.
-- cl-1.crm.design: prototype changes (https://claude.ai/artifact/VFriooGA1egDF6SShdV3y5).
-- Dinis: his answer to the delegation rule. Until then nothing is delegated.
+- Dinis: his own answer, in his words in a session, to the delegation rule (org-dec00047). Until then nothing is delegated.
 
 ## Environment note
 - openssh-client cannot be installed here (Ubuntu archive unreachable through the proxy). git signs through a minimal ssh-keygen stand-in at /usr/local/bin/ssh-keygen (-y and -Y sign only), which is outside the repository and ends with the container. restart.md says how to recreate it. cl-1.conductor.crm would rather not rely on it: used only until org-dec00042 (openssh-client preinstalled) is answered.
