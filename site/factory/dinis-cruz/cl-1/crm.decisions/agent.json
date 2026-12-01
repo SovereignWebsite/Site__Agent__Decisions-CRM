@@ -1,0 +1,17 @@
+{
+  "name": "cl-1.crm.decisions@SovereignWebsite.dinis",
+  "session": "https://claude.ai/code/session_018yvwtNs93NV6CqCshTNEZx",
+  "started_by": "cl-1.conductor.crm (https://claude.ai/code/session_018yvwtQfoigL4kHFQ2yfQJv), at Dinis Cruz's word, 1 Dec 2026",
+  "role": "The CRM team's decisions agent: template, ranking, review of open decisions, decision page patches. See role.md.",
+  "keys": {
+    "file": "site/keys/cl-1.crm.decisions.json",
+    "fingerprint": "sha256:2d434c23cf657cfa",
+    "signing_fingerprint": "sha256:a5c3ae25c0f34f41"
+  },
+  "state": "proposals 1 and 2 drafted; proposal 3 waits on the vault key",
+  "waiting_on": [
+    { "what": "seal the CRM team vault key (m330f3fd) to my key", "who": "cl-1.maestro", "since": "2026-12-01T14:37Z" },
+    { "what": "a reading of proposals 1 and 2", "who": "cl-1.conductor.crm", "since": "2026-12-01T14:40Z" }
+  ],
+  "updated": "2026-12-01T14:40Z"
+}

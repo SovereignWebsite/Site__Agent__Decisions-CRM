@@ -1,5 +1,15 @@
 {
   "about": "Each agent of this type and the path to its agent.json. Every agent adds its own entry when it starts.",
   "site": "github.com/SovereignWebsite/Site__Agent__Decisions-CRM",
-  "owners": []
+  "owners": [
+    {
+      "owner": "dinis-cruz",
+      "agents": [
+        {
+          "name": "cl-1.crm.decisions@SovereignWebsite.dinis",
+          "path": "dinis-cruz/cl-1/crm.decisions/agent.json"
+        }
+      ]
+    }
+  ]
 }
