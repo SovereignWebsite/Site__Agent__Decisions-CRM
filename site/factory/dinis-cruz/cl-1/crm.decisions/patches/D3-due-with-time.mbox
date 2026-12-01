@@ -1,0 +1,156 @@
+From e4c33ed4315133039b7d1df99715c2d3af6cfbe6 Mon Sep 17 00:00:00 2001
+From: "cl-1.crm.decisions" <cl-1.crm.decisions@sovereignwebsite.dinis>
+Date: Tue, 1 Dec 2026 15:07:37 +0000
+Subject: [PATCH] decisions: due may carry a time; the earliest hard deadline
+ comes first (cl-1.crm.decisions, patch D3)
+
+A decision's due is a day (yyyy-mm-dd, the end of that day UTC) or an ISO
+time, for a deadline with a known hour. decisionDueAt(d) gives the moment.
+Inside a tier, hard deadlines (due by the end of tomorrow with an
+if_you_wait) are ordered by that moment before who is blocked or
+recommended, so hand-overs that stop opening at 01:51 UTC outrank decisions
+due at the end of the same day by the model, not by a hand-made exception
+(cl-1.crm.pm keeps pm/status.md to decisionQueue's order). The panel and
+Today show the hour ("2 Dec, 01:51 UTC").
+
+Not changed, for their keepers: the vault app compares due as text
+(app.html, overdue a few hours late for a due with a time; sorting still
+right); the schema's due pattern (cl-1.crm.ontologist).
+
+Checks on dev ed2c8ee: node --test 133/133, drift none, leak scan OK; CI
+browser tests (decision extended, hot, coldwalk, invite, drafts, actions,
+outbox, ask, foryou-index, vault-app) pass locally.
+
+Agent: cl-1.crm.decisions@SovereignWebsite.dinis
+Claude-Session: https://claude.ai/code/session_018yvwtNs93NV6CqCshTNEZx
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ crm/model/crm.mjs              | 12 ++++++++----
+ crm/site/app.js                |  8 +++++---
+ crm/tests/browser-decision.cjs |  3 ++-
+ crm/tests/decisions.test.mjs   | 14 ++++++++++++++
+ 4 files changed, 29 insertions(+), 8 deletions(-)
+
+diff --git a/crm/model/crm.mjs b/crm/model/crm.mjs
+index d329cbd..4399b70 100644
+--- a/crm/model/crm.mjs
++++ b/crm/model/crm.mjs
+@@ -1258,7 +1258,7 @@ export function checkDecision(v, d) {
+   if (d.recommendation != null && !ids.includes(d.recommendation)) e.push(`${where}: the recommendation is not an option`);
+   if (d.context != null && !Array.isArray(d.context)) e.push(`${where}: context must be a list`);
+   if (d.blocks != null && !Array.isArray(d.blocks)) e.push(`${where}: blocks must be a list`);
+-  if (d.due != null && !DAYISO.test(d.due)) e.push(`${where}: due must be yyyy-mm-dd`);
++  if (d.due != null && decisionDueAt(d) == null) e.push(`${where}: due must be yyyy-mm-dd or an ISO time`);
+   if (d.answer != null && (!ids.includes(d.answer.option) || !ISO.test(d.answer.at || '') || !d.answer.by)) e.push(`${where}: the answer needs an option, by and at`);
+   if (d.answer?.source != null && (!String(d.answer.source.words || '').trim() || !SESSION_LINK.test(d.answer.source.session || ''))) e.push(`${where}: an answer's source needs the words and a session link`);
+   // cl-1.crm.decisions, 1 Dec 2026 (proposal 1): optional fields, so every older record stays valid.
+@@ -1322,15 +1322,19 @@ export function closeDecisionFiles(v, id, { reason, into, by, at, note = '' }) {
+ // What the decider answers first (cl-1.crm.decisions, 1 Dec 2026, proposal 2), from the record's own fields only:
+ //   tier now:   due by the end of tomorrow (or past) with an if_you_wait, or two or more blocked (each counted once);
+ //   tier week:  due within 7 days, or one blocked;   tier later: nothing waits (stale after 7 days asked).
+-// Inside a tier: a hard deadline (due by the end of tomorrow, with an if_you_wait), then more blocked, then those with a
++// Inside a tier: a hard deadline (due by the end of tomorrow, with an if_you_wait; among them the earliest first), then more blocked, then those with a
+ // recommendation (one press), then the earliest due, then the oldest asked. Open means neither answered nor closed;
+ // decisions about a company and about a task alike.
+ export const DECISION_TIERS = ['now', 'week', 'later'];
++// When a decision is due, in ms: a day (yyyy-mm-dd) means the end of that day, UTC; an ISO time means that moment, for a
++// deadline with a known hour (cl-1.crm.decisions, 1 Dec 2026, patch D3: hand-overs that stop opening at 01:51 UTC must
++// outrank decisions due at the end of the same day). null when there is no due or it is neither form.
++export const decisionDueAt = (d) => (d?.due == null ? null : DAYISO.test(d.due) ? Date.parse(d.due + 'T23:59:59Z') : ISO.test(d.due) ? Date.parse(d.due) : null);
+ export function decisionQueue(v, now = Date.now()) {
+   const DAYMS = 86400000, end = (day) => Date.parse(day + 'T23:59:59Z'), today = end(new Date(now).toISOString().slice(0, 10));
+   const name = (d) => (d.task ? (v.tasks || []).find((t) => t.id === d.task)?.title : (v.orgs || []).find((o) => o.id === d.org)?.name) || decisionKey(d);
+   const rows = (v.decisions || []).filter((d) => d && decisionKey(d) && d.answer == null && d.closed == null).map((d) => {
+-    const due = d.due && DAYISO.test(d.due) ? end(d.due) : null, blocked = new Set(d.blocks || []).size, waits = !!String(d.if_you_wait || '').trim();
++    const due = decisionDueAt(d), blocked = new Set(d.blocks || []).size, waits = !!String(d.if_you_wait || '').trim();
+     const tier = (due != null && due <= today + DAYMS && waits) || blocked >= 2 ? 'now' : (due != null && due <= today + 7 * DAYMS) || blocked === 1 ? 'week' : 'later';
+     const asked = Date.parse(d.asked_at || '') || null;
+     return { id: decisionKey(d), about: d.task ? 'task' : 'company', name: name(d), d, tier, blocked,
+@@ -1338,7 +1342,7 @@ export function decisionQueue(v, now = Date.now()) {
+       stale: tier === 'later' && asked != null && now - asked > 7 * DAYMS, due, asked };
+   });
+   const by = (f) => (a, b) => f(a) - f(b), last = (x) => (x == null ? Infinity : x);
+-  const order = [by((r) => DECISION_TIERS.indexOf(r.tier)), by((r) => (r.hard ? 0 : 1)), by((r) => -r.blocked),
++  const order = [by((r) => DECISION_TIERS.indexOf(r.tier)), by((r) => (r.hard ? 0 : 1)), by((r) => (r.hard ? r.due : 0)), by((r) => -r.blocked),
+     by((r) => (r.d.recommendation ? 0 : 1)), by((r) => last(r.due)), by((r) => last(r.asked))];
+   return rows.sort((a, b) => { for (const f of order) { const x = f(a, b); if (x) return x; } return a.id.localeCompare(b.id); })
+     .map(({ due, asked, ...r }) => r);
+diff --git a/crm/site/app.js b/crm/site/app.js
+index e6b912b..3e3fd11 100644
+--- a/crm/site/app.js
++++ b/crm/site/app.js
+@@ -4,7 +4,7 @@
+ // person's own keys, in this browser only (vault.js); remembered keys are sealed to this browser's
+ // own key with the Email Cell's pki.js keep/recall, unedited.
+ // By crm.dev.a@AgentiCCells.dinis, 2026-11-23. Apache-2.0.
+-import { decisionFor, answerFiles, decisionGraph, decisionQueue, sectionsFor, crmWarnings, dashboard, filterBoard, BOARD_FILTERS, peopleByType, hotList, onboardingFile, ONBOARDING_STAGES, WAITS, newCaseId } from './crm.mjs';
++import { decisionFor, answerFiles, decisionGraph, decisionQueue, decisionDueAt, sectionsFor, crmWarnings, dashboard, filterBoard, BOARD_FILTERS, peopleByType, hotList, onboardingFile, ONBOARDING_STAGES, WAITS, newCaseId } from './crm.mjs';
+ import { personalVaultFiles, readPersonal, checkPersonal, browserFile, browserActive, keychainFile, rotatePersonalFiles, movedFiles } from './crm.mjs';
+ import { readVault, checkCrm, leadBoard, followUps, company, contacts, unlinkedThreads, linkFile, companyFiles, personFile, newVaultFiles, newId, KINDS, actionFile, leadEditFile, timeline, ACTION_KINDS, importFiles, IMPORT_COLUMNS, theDay, FOLLOW_UP_DAYS, keyRecord, keyFile, personKey, nudgeWarning, outbox, outboxDraftFile, approvalFile, DAY } from './crm.mjs';
+ import { keyKind, openVault, readAll, merge, whyNotWritable, writeFiles, createCrmVault } from './vault.js';
+@@ -270,7 +270,7 @@ function decisionPanel(key, d) {
+   return `<section class="decision${answered ? ' is-answered' : ''}${closed ? ' is-closed' : ''}" aria-label="The decision">
+     ${d.one_way ? '<p class="d-oneway"><span class="badge">One way</span> It cannot be undone: only your own answer counts.</p>' : ''}
+     <p class="d-question">${esc(d.question)}</p>
+-    ${d.due && !answered && !closed ? (Date.parse(d.due + 'T23:59:59Z') < NOW ? `<p class="small warn"><span class="badge q-overdue">Overdue</span> needed by ${esc(shortDay(d.due))}</p>` : `<p class="small muted">Needed by ${esc(shortDay(d.due))}</p>`) : ''}
++    ${d.due && !answered && !closed ? (decisionDueAt(d) < NOW ? `<p class="small warn"><span class="badge q-overdue">Overdue</span> needed by ${esc(dueLabel(d.due))}</p>` : `<p class="small muted">Needed by ${esc(dueLabel(d.due))}</p>`) : ''}
+     ${d.if_you_wait && !answered && !closed ? `<p class="d-wait"><strong>If you wait:</strong> ${esc(d.if_you_wait)}</p>` : ''}
+     ${answered ? `<p class="d-answer">Decided: <strong>${esc(answered.label)}</strong>${d.answer.note ? ` · ${esc(d.answer.note)}` : ''} <span class="small muted">by ${esc(d.answer.by)}, ${esc(shortDay(d.answer.at))}</span></p>${d.answer.source ? `<blockquote class="d-source">${esc(d.answer.source.words)}<footer class="small muted">Given in ${esc(d.answer.source.session)}${d.answer.source.event ? `, event ${esc(d.answer.source.event)}` : ''}</footer></blockquote>` : ''}` : ''}
+     ${closed ? `<p class="d-answer">${esc(CLOSED[d.closed.reason] || 'Closed')}${d.closed.into ? `: see <a href="${esc(decisionHref(d.closed.into))}">${esc(into?.question || d.closed.into)}</a>` : ''}${d.closed.note ? ` · ${esc(d.closed.note)}` : ''} <span class="small muted">by ${esc(d.closed.by)}, ${esc(shortDay(d.closed.at))}. Not an answer.</span></p>` : ''}
+@@ -430,7 +430,9 @@ const reasonText = (r) => r.detail.replace(/\d{4}-\d{2}-\d{2}/, (m) => shortDay(
+ // (decisionQueue: proposal 2 of cl-1.crm.decisions, 1 Dec 2026), so Today and pm/status.md agree. Was overdue first,
+ // then by date, companies only (cl-1.crm.sherpa, walk 02: a reader told "answer a decision" could not find one).
+ function openDecisions() { return decisionQueue(V, NOW).map((x) => ({ ...x, org: x.id })); }
+-const dueText = (x) => (x.d.due ? `<span class="small ${x.overdue ? 'warn' : 'muted'}">${x.overdue ? 'overdue, needed by' : 'needed by'} ${esc(shortDay(x.d.due))}</span>` : '');
++// A due with a known hour shows it: "2 Dec, 01:51 UTC"; a day shows the day (patch D3).
++const dueLabel = (due) => (String(due).length > 10 ? `${shortDay(due)}, ${String(due).slice(11, 16)} UTC` : shortDay(due));
++const dueText = (x) => (x.d.due ? `<span class="small ${x.overdue ? 'warn' : 'muted'}">${x.overdue ? 'overdue, needed by' : 'needed by'} ${esc(dueLabel(x.d.due))}</span>` : '');
+ 
+ function todayPage(query = '') {
+   const mineOnly = /(^|&)who=mine(&|$)/.test(query) && me();
+diff --git a/crm/tests/browser-decision.cjs b/crm/tests/browser-decision.cjs
+index dcfa87a..9aa002b 100644
+--- a/crm/tests/browser-decision.cjs
++++ b/crm/tests/browser-decision.cjs
+@@ -79,7 +79,7 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
+     await p.route('**/demo/twin.json', async (r) => {
+       const res = await r.fetch(); const bundle = await res.json(), f = bundle.files, at = '2026-11-20T12:00:00Z';
+       const k = Object.keys(f).find((x) => x.startsWith('crm/decisions/')), d = JSON.parse(f[k]);
+-      f[k] = JSON.stringify({ ...d, one_way: true, if_you_wait: 'the pilot offer lapses (made up for the demo)', checked_on: '2026-11-20' });
++      f[k] = JSON.stringify({ ...d, one_way: true, if_you_wait: 'the pilot offer lapses (made up for the demo)', checked_on: '2026-11-20', due: '2099-12-02T01:51:00Z' });
+       f['crm/tasks/task0901.json'] = JSON.stringify({ schema: 'crm.task/1', id: 'task0901', title: 'Pick the glossary words (demo)', stage: 'waiting', owner: 'Owner B', created_at: at, updated_at: at, synthetic: true });
+       f['crm/decisions/task0901.json'] = JSON.stringify({ schema: 'crm.decision/1', synthetic: true, task: 'task0901', question: 'Parked or Paused (demo)?', options: [{ id: 'parked', label: 'Parked' }, { id: 'paused', label: 'Paused' }], asked_by: 'Owner B', asked_at: at });
+       f['crm/tasks/task0902.json'] = JSON.stringify({ schema: 'crm.task/1', id: 'task0902', title: 'An older question (demo)', stage: 'waiting', owner: 'Owner B', created_at: at, updated_at: at, synthetic: true });
+@@ -106,6 +106,7 @@ const check = (ok, what) => { if (!ok) errors.push(what); };
+     const text = await p.textContent('.decision');
+     check(/One way/.test(text) && /If you wait: the pilot offer lapses/.test(text), 'company decision: no one-way mark or "If you wait"');
+     check(/Facts last checked/.test(text), 'company decision: checked_on not shown');
++    check(/Needed by 2 Dec 2099, 01:51 UTC/.test(text), 'company decision: a due with a time does not show its hour');
+     const sw = await p.evaluate(() => document.documentElement.scrollWidth); check(sw <= 390, `task decision: page is ${sw} px wide`);
+     await ctx.close();
+   }
+diff --git a/crm/tests/decisions.test.mjs b/crm/tests/decisions.test.mjs
+index 084c076..200ba08 100644
+--- a/crm/tests/decisions.test.mjs
++++ b/crm/tests/decisions.test.mjs
+@@ -85,3 +85,17 @@ test('a person blocked twice counts once; a closed decision waits on nobody', ()
+   const shut = vault(org('b'), dec('b', { decider: 'p-dec', closed: { reason: 'stale', by: 'Owner B', at: AT } }), { 'people/p-dec/person.json': j({ schema: 'crm.person/1', id: 'p-dec', name: 'Decider Example', added_by: 'Owner A', added_at: AT }) });
+   assert.equal(crm.waitingOn(shut, { person: "p-dec", name: "Decider Example" }).counts.decision, 0);
+ });
++
++test('due may carry a time: among hard deadlines the earliest comes first, before who is blocked or recommended (patch D3)', () => {
++  const v = vault(
++    org('day'), dec('day', { due: '2026-12-02', if_you_wait: 'x', blocks: ['p1'], recommendation: 'yes' }),
++    org('hour'), dec('hour', { due: '2026-12-02T01:51:00Z', if_you_wait: 'y', blocks: ['p1'] }),
++    org('bad'), dec('bad', { due: '2 Dec' }),
++  );
++  assert.match(crm.checkCrm(v).join(' '), /decision bad: due must be yyyy-mm-dd or an ISO time/);
++  const q = crm.decisionQueue(v, NOW).filter((r) => r.id !== 'bad');
++  assert.deepEqual(q.map((r) => r.id), ['hour', 'day']);
++  assert.equal(crm.decisionDueAt({ due: '2026-12-02' }), Date.parse('2026-12-02T23:59:59Z'));
++  assert.equal(crm.decisionDueAt({ due: '2026-12-02T01:51:00Z' }), Date.parse('2026-12-02T01:51:00Z'));
++  assert.equal(crm.decisionDueAt({}), null);
++});
+-- 
+2.43.0
+
