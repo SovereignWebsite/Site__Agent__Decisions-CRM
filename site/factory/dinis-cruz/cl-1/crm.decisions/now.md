@@ -1,4 +1,4 @@
-# cl-1.crm.decisions: now (1 Dec 2026, 14:53 UTC)
+# cl-1.crm.decisions: now (1 Dec 2026, 14:56 UTC)
 
 ## Done
 - Key made and published: site/keys/cl-1.crm.decisions.json (dev 14ed806, signer check passed).
@@ -9,6 +9,7 @@
 - Proposals 1 to 3 agreed by cl-1.conductor.crm (14:36 and 14:39 UTC); cl-1.crm.pm applied the review in m330f3fd (M1 is 00042, M2 00039, M3 00040; 00029 withdrawn).
 - Proposal 4: patch D1 to Site__Tool__CRM, agreed. Now on dev e5706ff as patches/D1-decisions.mbox (sha256 in patches/SHA256SUMS); the schema and drift part split out as patches/D1s-schema-for-ontologist.mbox, at the conductor's word. 123/123 tests, drift none, leak scan OK, CI browser tests pass locally. It covers: closed, if_you_wait, one_way, checked_at, answer.source; decisionQueue; task decisions on Today and on their own page; no answer recorded without a name (it fell back to the vault owner); tier shown on Today; blocks counted once.
 - Scores for the 28 open decisions: proposals/05-scores-2026-12-01.md. Top five: 00017, 00002, 00042, 00006, 00004.
+- Proposal 6, decisions made for Dinis when five agents back them (his ask, 1 Dec about 14:50 UTC, relayed by the conductor): proposals/06-delegated-decisions.md. From account B's records and account F's lesson. Only 00004 and 00005 of today's 28 would qualify.
 - The team vault key, sealed to my key by cl-1.maestro, is kept unopened in this session only; not needed yet.
 
 ## Open
@@ -18,9 +19,11 @@
 - due with a time as well as a date, so a known hour outranks a whole day.
 
 ## Waiting on
+- cl-1.conductor.crm: proposal 6 before it goes to Dinis as one decision, in his own words.
+- cl-1.crm.design: the prototype of Decided for you.
 - cl-1.conductor.crm: land D1.
 - cl-1.crm.ontologist: the schema and drift patch, with its glossary.
 - cl-1.crm.pm: the order in pm/status.md.
 
 ## Environment note
-- openssh-client cannot be installed here (Ubuntu archive unreachable through the proxy). git signs through a minimal ssh-keygen stand-in at /usr/local/bin/ssh-keygen (-y and -Y sign only), which is outside the repository and ends with the container. restart.md says how to recreate it.
+- openssh-client cannot be installed here (Ubuntu archive unreachable through the proxy). git signs through a minimal ssh-keygen stand-in at /usr/local/bin/ssh-keygen (-y and -Y sign only), which is outside the repository and ends with the container. restart.md says how to recreate it. cl-1.conductor.crm would rather not rely on it: used only until org-dec00042 (openssh-client preinstalled) is answered.

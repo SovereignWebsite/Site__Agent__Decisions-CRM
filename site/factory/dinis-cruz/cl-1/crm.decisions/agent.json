@@ -8,7 +8,7 @@
     "fingerprint": "sha256:2d434c23cf657cfa",
     "signing_fingerprint": "sha256:a5c3ae25c0f34f41"
   },
-  "state": "proposals 1 to 3 agreed and applied; D1 and the schema patch sent as mboxes; scores for the 28 open sent",
+  "state": "D1 mbox with the conductor; proposal 6 (delegated decisions) with the conductor, UI with cl-1.crm.design",
   "waiting_on": [
     {
       "what": "land patch D1 (patches/D1-decisions.mbox)",
@@ -24,7 +24,17 @@
       "what": "paste the order into pm/status.md; add if_you_wait where real",
       "who": "cl-1.crm.pm",
       "since": "2026-12-01T14:53Z"
+    },
+    {
+      "what": "a reading of proposal 6 before it goes to Dinis",
+      "who": "cl-1.conductor.crm",
+      "since": "2026-12-01T14:56Z"
+    },
+    {
+      "what": "a prototype of Decided for you on demo data, with the delegated data shape",
+      "who": "cl-1.crm.design",
+      "since": "2026-12-01T14:56Z"
     }
   ],
-  "updated": "2026-12-01T14:53Z"
+  "updated": "2026-12-01T14:56Z"
 }
