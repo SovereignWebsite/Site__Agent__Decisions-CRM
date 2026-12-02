@@ -33,3 +33,6 @@
 
 ## Environment note
 - openssh-client cannot be installed here (Ubuntu archive unreachable through the proxy). git signs through a minimal ssh-keygen stand-in at /usr/local/bin/ssh-keygen (-y and -Y sign only), which is outside the repository and ends with the container. restart.md says how to recreate it. cl-1.conductor.crm would rather not rely on it: used only until org-dec00042 (openssh-client preinstalled) is answered.
+
+## Note on e3ae614
+- e3ae614 (the restart note) went to dev unsigned by mistake: the commit was made with its message on stdin and the signing stand-in produced no signature, without an error. Its content is unchanged and this signed commit follows it. Rewriting dev was not allowed, so the unsigned commit stays in history. For the record: always check `git cat-file commit HEAD | grep gpgsig` before pushing.
